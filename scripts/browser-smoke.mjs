@@ -264,6 +264,11 @@ async function inspectLayout(session) {
       decision: document.querySelector('.decision-card')?.innerText ?? '',
       decisionHeading: document.querySelector('.decision-card h2')?.textContent?.trim() ?? '',
       message: document.querySelector('.message')?.innerText ?? '',
+      cutOff: ['.topbar', '.opponent', '.status-strip', '.decision-card', '.hand-slot:not(.is-exchange-staged) > .card']
+        .filter((selector) => [...document.querySelectorAll(selector)].some((node) => {
+          const rect = node.getBoundingClientRect();
+          return rect.height > 0 && (rect.top < -1 || rect.bottom > window.innerHeight + 1);
+        })),
     };
   `);
 }
@@ -278,6 +283,10 @@ function assertViewport(label, layout, expectedWidth) {
   }
   if (layout.handScrollWidth > layout.handClientWidth + 1) {
     throw new Error(`${label}: hand presenter overflows horizontally (${layout.handScrollWidth} > ${layout.handClientWidth})`);
+  }
+  // A page taller than its window hides the hand, and scrolling to it cuts off the top of the table.
+  if (layout.scrollHeight > layout.innerHeight + 1 || layout.cutOff.length > 0) {
+    throw new Error(`${label}: table does not fit the window (page ${layout.scrollHeight}px in ${layout.innerHeight}px, cut off: ${layout.cutOff.join(' ') || 'nothing'})`);
   }
 }
 
@@ -483,8 +492,16 @@ try {
     bomb: await runBombViewport('mobile', 390, 844, true),
     seat2: await runNonzeroSeatViewport('mobile', 390, 844, true),
   };
+  // The game inside a Jaskinia window: 1080x620 by default, lower with the talk strip open, a narrow half, a phone.
+  const jaskinia = {
+    defender: await runDefenderViewport('jaskinia', 1150, 560, false),
+    declarer: await runDeclarerViewport('jaskinia', 1150, 560, false),
+    bomb: await runBombViewport('jaskinia', 1080, 620, false),
+    narrow: await runDeclarerViewport('jaskinia-narrow', 700, 620, false),
+    phone: await runDeclarerViewport('jaskinia-phone', 390, 652, true),
+  };
   console.log('browser smoke: PASS');
-  console.log(JSON.stringify({ desktop, mobile }, null, 2));
+  console.log(JSON.stringify({ desktop, mobile, jaskinia }, null, 2));
 } catch (error) {
   console.error('browser smoke: FAIL');
   console.error(error);

@@ -81,6 +81,7 @@ export function GameTable({ projection, seatNames, events = [], message = '', on
   const [trickCompletionStage, setTrickCompletionStage] = useState<TrickCompletionStage>('settled');
   const [trickStageRevision, setTrickStageRevision] = useState<number | null>(null);
   const exchangeTargetRects = useRef<ReadonlyArray<{ id: Seat; rect: DOMRect }> | null>(null);
+  const exchangeHandTop = useRef(Infinity);
   const trickPresentation = useMemo(() => planTrickPresentation(events), [events]);
   const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   const displayedTrickStage: TrickCompletionStage = trickPresentation.kind === 'trick-completion' && trickStageRevision !== view.revision
@@ -198,13 +199,17 @@ export function GameTable({ projection, seatNames, events = [], message = '', on
       return target ? [{ id: seat, rect: target.getBoundingClientRect() }] : [];
     });
     exchangeTargetRects.current = targets;
+    exchangeHandTop.current = document.querySelector('.tactile-hand')?.getBoundingClientRect().top ?? Infinity;
     return targets;
   }
 
   function exchangeTargetAt(clientX: number, clientY: number, pointerType: string): Seat | null {
     if (!exchangeMode) return null;
     const coarse = pointerType === 'touch' || pointerType === 'pen';
-    return chooseMagneticTarget({ x: clientX, y: clientY }, readExchangeTargets(), {
+    const targets = readExchangeTargets();
+    // The forgiving field under a recipient must not reach a card still in the hand.
+    if (clientY >= exchangeHandTop.current) return null;
+    return chooseMagneticTarget({ x: clientX, y: clientY }, targets, {
       preferredId: exchangeHoverSeat,
       enterPaddingPx: coarse ? EXCHANGE_MAGNET_TOUCH_ENTER_PX : EXCHANGE_MAGNET_MOUSE_ENTER_PX,
       releasePaddingPx: coarse ? EXCHANGE_MAGNET_TOUCH_RELEASE_PX : EXCHANGE_MAGNET_MOUSE_RELEASE_PX,

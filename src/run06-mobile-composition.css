@@ -128,8 +128,20 @@
   .app-shell {
     --mobile-hand-reserve: 210px;
     min-height: var(--mobile-game-vh);
+    grid-template-rows: auto 1fr;
     padding: 5px 6px max(5px, env(safe-area-inset-bottom));
     gap: 4px;
+  }
+
+  /* The table takes what the topbar leaves. It used to reserve 50px for a chrome
+   * that is 62px high, so every phone page was 12px taller than the phone. */
+  .table {
+    min-height: 0;
+  }
+
+  /* The summary follows the last trick, when no hand needs the room below it. */
+  .app-shell:has(.hand:empty):has(.decision-card) > .table {
+    padding-bottom: clamp(12px, var(--mobile-game-vh) - 676px, 228px);
   }
 
   .app-shell:has(.tactile-hand > .hand-slot:nth-child(10)) {
@@ -370,5 +382,78 @@
 
   .tactile-hand .card .suit {
     font-size: 1.7rem;
+  }
+}
+
+/* --- A phone inside something else -------------------------------------------- *
+ * Browser bars, or a Jaskinia window (390x652), leave less than a whole phone.
+ * The empty places go first: pile territory before the first trick, the field
+ * around the stake, the explanation under the bids; then the hand gets lower. */
+
+@media (max-width: 760px) and (max-height: 767px), (max-width: 500px) and (max-height: 843px) {
+  .app-shell {
+    --mobile-card: clamp(104px, 20dvh, 162px);
+    --mobile-hand-reserve: calc(var(--mobile-card) + 50px);
+  }
+
+  .app-shell:has(.tactile-hand > .hand-slot:nth-child(10)) {
+    --mobile-hand-reserve: calc(var(--mobile-card) + 68px);
+  }
+
+  .table {
+    padding-bottom: calc(var(--mobile-hand-reserve) + 14px);
+  }
+
+  .tactile-hand,
+  .tactile-hand:has(> .hand-slot:nth-child(10)) {
+    --hand-card-height: var(--mobile-card);
+  }
+
+  .app-shell:has(.tactile-hand > .hand-slot:nth-child(10)) .hand-area {
+    bottom: max(22px, env(safe-area-inset-bottom));
+  }
+
+  .app-shell:not([data-phase='trick'], [data-phase='complete']) .opponents {
+    padding-bottom: 4px;
+  }
+
+  .app-shell:not([data-phase='trick'], [data-phase='exchange']) .center {
+    min-height: 60px;
+  }
+
+  .app-shell[data-phase='auction'] .center {
+    min-height: 118px;
+  }
+
+  .app-shell:not([data-phase='trick']) .trick:has(> .muted) {
+    min-height: 40px;
+  }
+
+  .bid-actions > button,
+  .contract-actions > button {
+    min-width: 46px;
+    padding-inline: 4px;
+  }
+}
+
+@media (max-width: 760px) and (max-height: 767px) {
+  .auction-focus {
+    top: calc(50% + 11px);
+  }
+
+  .decision-card:has(.bid-actions, .contract-actions) .decision-help {
+    display: none;
+  }
+}
+
+/* Below 382px the full card step no longer fits; the hand closes up a little
+ * instead of losing its outer cards over the edge. */
+@media (max-width: 381px) {
+  .tactile-hand {
+    --hand-card-step: calc((100vw - 102px) / 7) !important;
+  }
+
+  .tactile-hand:has(> .hand-slot:nth-child(10)) > .hand-slot + .hand-slot {
+    margin-left: calc((100vw - 86px) / 9 - 62px);
   }
 }

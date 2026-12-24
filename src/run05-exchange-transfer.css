@@ -207,9 +207,10 @@
 
 /* Desktop composition already owns absolute opponent territories. Exchange mode
  * must not collapse those seats back into normal document flow. */
-@media (min-width: 960px) and (min-height: 720px) {
+@media (min-width: 960px), (min-width: 761px) and (max-height: 767px) {
   .exchange-mode .opponent.exchange-drop-target {
     position: absolute;
+    min-height: calc(88 * var(--u));
   }
 }
 

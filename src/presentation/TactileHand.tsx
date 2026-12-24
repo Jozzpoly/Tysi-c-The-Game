@@ -59,6 +59,7 @@ interface DragLayoutSnapshot {
   centers: number[];
   pointerToSourceCenterX: number;
   playRect: DOMRect | null;
+  handTop: number;
 }
 
 type FloatingCardProps =
@@ -388,6 +389,7 @@ export function TactileHand({
       centers,
       pointerToSourceCenterX: sourceCenterX - event.clientX,
       playRect,
+      handTop: handRect.top,
     };
     latestPreview.current = null;
     stableTarget.current = sourceIndex;
@@ -415,7 +417,10 @@ export function TactileHand({
     const cardCenterY = event.clientY - drag.offsetY + drag.height / 2;
     const cardCenter = { x: cardCenterX, y: cardCenterY };
     const fieldPadding = drag.throwIntent ? TABLE_MAGNET_RELEASE_PX : TABLE_MAGNET_ENTER_PX;
-    const inPlayZone = Boolean(playRect && magneticCapture(cardCenter, playRect, {
+    // On a low table the approach field below the trick reaches over the hand, where
+    // picking a card up would already play it. The table takes it once it has left.
+    const leftHand = cardCenterY < (dragLayout.current?.handTop ?? Infinity);
+    const inPlayZone = Boolean(playRect && leftHand && magneticCapture(cardCenter, playRect, {
       latched: drag.throwIntent,
       enterPaddingPx: TABLE_MAGNET_ENTER_PX,
       releasePaddingPx: TABLE_MAGNET_RELEASE_PX,
