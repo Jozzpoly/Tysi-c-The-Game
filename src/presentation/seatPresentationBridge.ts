@@ -1,7 +1,7 @@
 import type { Seat } from '../core/index.js';
+import { motionReduced } from './motion.js';
 import { seatPositionFromViewer } from './seatTopology.js';
-
-const OPPONENT_PLAY_FLIGHT_MS = 230;
+import { opponentFlightMs } from './trickPresentation.js';
 
 function seatFrom(value: string | undefined): Seat | null {
   if (value === '0') return 0;
@@ -58,7 +58,7 @@ function animateOpponentPlay(shell: HTMLElement, played: HTMLElement, seat: Seat
   played.dataset.materialPlayDx = dx.toFixed(2);
   played.dataset.materialPlayDy = dy.toFixed(2);
 
-  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const reduced = motionReduced();
   if (reduced) {
     played.dataset.materialPlayArrival = 'complete';
     return;
@@ -84,7 +84,7 @@ function animateOpponentPlay(shell: HTMLElement, played: HTMLElement, seat: Seat
       { transform: 'translate(0, 0) scale(1) rotate(0deg)', opacity: 1, offset: 1 },
     ],
     {
-      duration: OPPONENT_PLAY_FLIGHT_MS,
+      duration: opponentFlightMs(),
       easing: 'cubic-bezier(.18,.82,.24,1)',
     },
   );

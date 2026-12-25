@@ -84,6 +84,7 @@ export interface ClientCommandEnvelope {
   clientCommandId: string;
   expectedRevision: number;
   command: Command;
+  botBoldness?: number;
 }
 
 interface StoredReceipt {
@@ -210,7 +211,16 @@ function validCommandId(value: unknown): value is string {
   return typeof value === 'string' && /^[A-Za-z0-9:_-]{1,128}$/.test(value);
 }
 
-function settleBotTurns(initial: MatchState, seats: StoredSeats): Transition[] {
+/**
+ * How boldly the bots bid is a setting of whoever plays alone with them. A table shared
+ * with another human keeps the ordinary temper, whatever one of its clients asks for.
+ */
+export function allowedBoldness(mode: RoomMode, requested: unknown): number {
+  const value = typeof requested === 'number' && Number.isFinite(requested) ? requested : 0;
+  return mode === 'solo' ? Math.max(-200, Math.min(400, value)) : 0;
+}
+
+function settleBotTurns(initial: MatchState, seats: StoredSeats, boldness: number): Transition[] {
   let state = initial;
   const transitions: Transition[] = [];
 
@@ -219,7 +229,7 @@ function settleBotTurns(initial: MatchState, seats: StoredSeats): Transition[] {
     const actor = actingSeat(state);
     if (actor === null || seats[actor].role !== 'bot') return transitions;
 
-    const applied = applyCommand(state, productBotCommand(state, actor));
+    const applied = applyCommand(state, productBotCommand(state, actor, boldness));
     if (!applied.ok) throw new Error(`SERVER_BOT_REJECTED:${applied.reason ?? 'UNKNOWN'}`);
     assertCoreInvariants(applied.state);
     state = applied.state;
@@ -229,12 +239,12 @@ function settleBotTurns(initial: MatchState, seats: StoredSeats): Transition[] {
   throw new Error('SERVER_BOT_TRANSITION_LIMIT');
 }
 
-function maybeStartRoom(room: StoredRoom, seed: number): { room: StoredRoom; startEvents: GameEvent[] } {
+function maybeStartRoom(room: StoredRoom, seed: number, botBoldness?: unknown): { room: StoredRoom; startEvents: GameEvent[] } {
   if (room.state !== null || room.seats.some((seat) => seat.role === 'open')) return { room, startEvents: [] };
 
   let state = createMatch(PLAYOK_3P_800_CANDIDATE, seed, 0);
   assertCoreInvariants(state);
-  const botTransitions = settleBotTurns(state, room.seats);
+  const botTransitions = settleBotTurns(state, room.seats, allowedBoldness(room.mode, botBoldness));
   if (botTransitions.length > 0) state = botTransitions.at(-1)!.state;
 
   return {
@@ -281,7 +291,7 @@ export class MatchRoom extends DurableObject<Env> {
     return (await this.ctx.storage.get<StoredRoom>(ROOM_KEY)) ?? null;
   }
 
-  async createRoom(mode: RoomMode): Promise<CreateRoomResponse> {
+  async createRoom(mode: RoomMode, botBoldness?: number): Promise<CreateRoomResponse> {
     if (!isRoomMode(mode)) return { ok: false, reason: 'INVALID_ROOM_MODE' };
 
     const token = randomSeatToken();
@@ -297,7 +307,7 @@ export class MatchRoom extends DurableObject<Env> {
         state: null,
         receipts: [],
       };
-      const started = maybeStartRoom(room, seed);
+      const started = maybeStartRoom(room, seed, botBoldness);
       room = started.room;
       await txn.put(ROOM_KEY, room);
       return { ok: true, seat: 0, token, room: publicRoom(room), startEvents: started.startEvents };
@@ -419,7 +429,7 @@ export class MatchRoom extends DurableObject<Env> {
         events: applied.events,
         clientCommandId: envelope.clientCommandId,
       };
-      const botTransitions = settleBotTurns(applied.state, room.seats);
+      const botTransitions = settleBotTurns(applied.state, room.seats, allowedBoldness(room.mode, envelope.botBoldness));
       const transitions = [humanTransition, ...botTransitions];
       const finalState = transitions.at(-1)!.state;
       const receipt: StoredReceipt = {

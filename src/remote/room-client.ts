@@ -1,4 +1,5 @@
 import type { Command, GameEvent, Seat, SeatProjection } from '../core/index.js';
+import { tableTuning } from '../presentation/tableTuning.js';
 
 export type RoomMode = 'solo' | 'duo' | 'trio';
 export type PublicSeatRole = 'human' | 'open' | 'bot';
@@ -29,6 +30,8 @@ export interface CommandEnvelope {
   clientCommandId: string;
   expectedRevision: number;
   command: Command;
+  /** How boldly the bots bid; a table with only one human honours it, any other ignores it. */
+  botBoldness?: number;
 }
 
 export type RoomSocketMessage =
@@ -41,6 +44,12 @@ export type RoomSocketMessage =
   | { type: 'error'; reason: string };
 
 const STORAGE_PREFIX = 'tysiac:seat-token:';
+
+// Bots move inside the server's transaction, so their temper travels with the request that
+// lets them move. An untouched table sends nothing extra.
+function botTemper(): { botBoldness?: number } {
+  return tableTuning.boldness ? { botBoldness: tableTuning.boldness } : {};
+}
 
 async function jsonRequest<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -75,7 +84,7 @@ export function forgetSeatToken(room: string): void {
 export async function createRemoteRoom(mode: RoomMode): Promise<RoomIdentity> {
   const result = await jsonRequest<RoomIdentity>('/api/rooms', {
     method: 'POST',
-    body: JSON.stringify({ mode }),
+    body: JSON.stringify({ mode, ...botTemper() }),
   });
   rememberSeatToken(result.room, result.token);
   return result;
@@ -111,5 +120,6 @@ export function commandEnvelope(projection: SeatProjection, command: Command): C
     clientCommandId: `c:${crypto.randomUUID()}`,
     expectedRevision: projection.observation.revision,
     command,
+    ...botTemper(),
   };
 }

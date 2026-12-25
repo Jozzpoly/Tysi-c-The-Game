@@ -23,7 +23,8 @@ button { touch-action: manipulation; }
 .mode-card.primary span { color: #403719; }
 .join-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 10px 0 16px; }
 .join-row input { min-width: 0; width: 100%; color: #f6f5ef; border: 1px solid #ffffff24; background: #0d1d15; border-radius: 10px; padding: 10px 12px; letter-spacing: .08em; text-transform: uppercase; }
-.home-message { min-height: 1.2em; margin: 6px 0 12px; color: #e5c36e; }
+/* Written into the card's own bottom margin, so that saying it does not lift the whole card. */
+.home-message { min-height: 1.2em; margin: -8px 0 -13px; color: #e5c36e; }
 .home-card small, .room-card small { color: #7f9988; line-height: 1.45; }
 .room-seats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 0; }
 .room-seat { min-height: 86px; display: grid; place-content: center; text-align: center; gap: 3px; border: 1px solid #ffffff1d; border-radius: 13px; background: #0d1d15; }

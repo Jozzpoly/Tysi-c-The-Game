@@ -16,7 +16,8 @@ import {
 import { describeFeedback } from './presentation/feedback.js';
 import { LivingGameTable } from './presentation/LivingGameTable.js';
 import { RulesGuide } from './presentation/RulesGuide.js';
-import { presentationFrameDuration } from './presentation/trickPresentation.js';
+import { tableTuning } from './presentation/tableTuning.js';
+import { normalPresentationMs, opponentThinkingMs, presentationFrameDuration } from './presentation/trickPresentation.js';
 import { RemoteRoom } from './remote/RemoteRoom.js';
 import { createRemoteRoom, normalizedRoomCode, type RoomMode } from './remote/room-client.js';
 import './styles.css';
@@ -93,11 +94,11 @@ function LocalGame() {
 
     // Trick actions should follow the material table instead of idling long after
     // the 230 ms opponent-card flight. Auction/exchange pacing stays conservative.
-    const ordinaryDelay = authority.hand.phase === 'trick' ? 320 : 360;
-    const delay = Math.max(ordinaryDelay, presentationFrameDuration(presentedEvents));
+    const ordinaryDelay = normalPresentationMs() + (authority.hand.phase === 'trick' ? 20 : 60);
+    const delay = Math.max(ordinaryDelay, presentationFrameDuration(presentedEvents)) + opponentThinkingMs();
     const timer = window.setTimeout(() => {
       try {
-        const command = productBotCommand(authority, actor);
+        const command = productBotCommand(authority, actor, tableTuning.boldness);
         const result = applyCommand(authority, command);
         if (!result.ok) {
           setMessage(`${seatNames[actor]}: ruch odrzucony (${result.reason})`);

@@ -109,7 +109,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduced'] {
   .trick::before,
   .trick::after {
     transition: none !important;

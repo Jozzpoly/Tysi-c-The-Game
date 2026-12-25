@@ -196,7 +196,7 @@
   100% { opacity: .36; scale: 1; }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduced'] {
   .marriage-material-layer,
   .status-strip > span.is-marriage-receiving::after {
     display: none !important;

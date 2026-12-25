@@ -301,7 +301,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduced'] {
   .trick .played.is-fresh-arrival,
   .capture-pulse {
     animation: none !important;

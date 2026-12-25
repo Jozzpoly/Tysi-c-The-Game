@@ -8,6 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { rankOf, suitOf, type CardId } from '../core/index.js';
+import { motionReduced } from './motion.js';
 import { magneticCapture, magneticOffsetToRect } from './spatialMagnetism.js';
 import {
   computeHandInsertionPreview,
@@ -59,6 +60,7 @@ interface DragLayoutSnapshot {
   centers: number[];
   pointerToSourceCenterX: number;
   playRect: DOMRect | null;
+  handTop: number;
 }
 
 type FloatingCardProps =
@@ -226,7 +228,7 @@ export function TactileHand({
     const previous = beforeRects.current;
     if (!previous || !handRef.current) return;
     beforeRects.current = null;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduced = motionReduced();
     if (reduced) return;
 
     for (const slot of handRef.current.querySelectorAll<HTMLElement>(':scope > .hand-slot')) {
@@ -276,7 +278,7 @@ export function TactileHand({
     // Remove the generic self-arrival before paint. This local throw already has
     // its own physical origin, so replaying a second fly-in would duplicate it.
     target.classList.remove('is-fresh-arrival');
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduced = motionReduced();
     if (reduced) {
       target.classList.add('is-local-handoff-complete');
       setReleaseGhost(null);
@@ -388,6 +390,7 @@ export function TactileHand({
       centers,
       pointerToSourceCenterX: sourceCenterX - event.clientX,
       playRect,
+      handTop: handRect.top,
     };
     latestPreview.current = null;
     stableTarget.current = sourceIndex;
@@ -415,7 +418,10 @@ export function TactileHand({
     const cardCenterY = event.clientY - drag.offsetY + drag.height / 2;
     const cardCenter = { x: cardCenterX, y: cardCenterY };
     const fieldPadding = drag.throwIntent ? TABLE_MAGNET_RELEASE_PX : TABLE_MAGNET_ENTER_PX;
-    const inPlayZone = Boolean(playRect && magneticCapture(cardCenter, playRect, {
+    // On a low table the approach field below the trick reaches over the hand, where
+    // picking a card up would already play it. The table takes it once it has left.
+    const leftHand = cardCenterY < (dragLayout.current?.handTop ?? Infinity);
+    const inPlayZone = Boolean(playRect && leftHand && magneticCapture(cardCenter, playRect, {
       latched: drag.throwIntent,
       enterPaddingPx: TABLE_MAGNET_ENTER_PX,
       releasePaddingPx: TABLE_MAGNET_RELEASE_PX,
@@ -445,7 +451,7 @@ export function TactileHand({
   function animateReturnToHand(state: TactilePointerState) {
     const slot = handRef.current?.querySelector<HTMLElement>(`:scope > .hand-slot[data-card="${state.card}"]`);
     if (!slot) return;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduced = motionReduced();
     if (reduced) return;
 
     const rect = slot.getBoundingClientRect();

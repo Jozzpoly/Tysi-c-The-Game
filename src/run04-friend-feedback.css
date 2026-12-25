@@ -172,7 +172,7 @@
   text-align: center;
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduced'] {
   .table-event-toast {
     animation-duration: .01ms;
   }

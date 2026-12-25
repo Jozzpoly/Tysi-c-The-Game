@@ -290,7 +290,7 @@
 }
 
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduced'] {
   .tactile-hand > .hand-slot,
   .tactile-hand .hand-slot > .card,
   .tactile-card-float,

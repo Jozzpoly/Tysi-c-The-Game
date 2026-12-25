@@ -10,6 +10,7 @@
 
 .hand-slot.is-deal-materializing > .card {
   visibility: hidden !important;
+  transition: none;
 }
 
 .is-deal-receiving .card-backs i {
@@ -106,7 +107,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduced'] {
   .deal-transfer-card {
     animation: none !important;
   }

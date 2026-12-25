@@ -6,19 +6,46 @@
  * play field, the trick occupies the centre with real spatial room, and the
  * human hand owns the lower edge instead of reading as an enlarged mobile stack.
  * No gameplay meaning lives in this file.
+ *
+ * The whole table is always in the window (24 Dec 2026). The fixed heights below
+ * used to add up to 838px, so any lower window got a page taller than itself:
+ * the hand fell under the bottom edge, and scrolling down to it cut off the top
+ * of the table. A game in a Jaskinia window is 620px high, sometimes 560.
+ *
+ *   --air  height to spare above the tightest table: 220px from 840 up, 0 at 620.
+ *          The felt gives way first; cards keep their size.
+ *   --u    one design pixel. Below 620px (or 960px of width) it shrinks, and
+ *          cards, seats and the hand shrink with it.
+ *
+ * At 840px and above every value resolves to what it was before. The one exception
+ * is the trick in a 960-1046px wide window: it no longer slides under the right seat.
  */
 
-@media (min-width: 960px) and (min-height: 720px) {
+@media (min-width: 960px), (min-width: 761px) and (max-height: 767px) {
   .app-shell {
+    --air: clamp(0px, 100svh - 620px, 220px);
+    --u: clamp(.5px, min((100svh - 120px) / 500, 100vw / 960), 1px);
     width: min(1360px, 100%);
-    padding-inline: clamp(18px, 2.2vw, 32px);
+    height: 100svh;
+    min-height: 0;
+    padding: calc(8px + var(--air) * 6 / 220) clamp(18px, 2.2vw, 32px) calc(8px + var(--air) * 10 / 220);
+    gap: calc(6px + var(--air) * 4 / 220);
   }
 
   .table {
     min-height: min(80svh, 790px);
-    padding: 30px 248px 188px;
+    padding: calc(8 * var(--u) + var(--air) * 22 / 220) calc(248 * var(--u)) calc(163 * var(--u) + var(--air) * 25 / 220);
     grid-template-rows: minmax(0, 1fr) auto;
     gap: 0;
+  }
+
+  /* The play field asks for its full height here and not in .center, so a low
+   * window or a tall decision takes felt away instead of pushing the hand out. */
+  .table::after {
+    content: '';
+    grid-area: 1 / 1;
+    height: 470px;
+    pointer-events: none;
   }
 
   /* The two remote seats become real lateral territories. Keeping .opponents as
@@ -27,11 +54,11 @@
   .opponents {
     position: absolute;
     z-index: 7;
-    top: 118px;
-    left: 30px;
-    right: 30px;
+    top: calc(56 * var(--u) + var(--air) * 62 / 220);
+    left: calc(30 * var(--u));
+    right: calc(30 * var(--u));
     width: auto;
-    height: 190px;
+    height: calc(190 * var(--u));
     margin: 0;
     padding: 0;
     display: block;
@@ -41,10 +68,37 @@
 
   .opponent {
     position: absolute;
-    top: 34px;
-    width: 224px;
-    min-height: 118px;
+    top: calc(34 * var(--u));
+    width: calc(224 * var(--u));
+    min-height: calc(118 * var(--u));
+    padding: calc(9 * var(--u)) calc(12 * var(--u)) calc(10 * var(--u));
+    grid-template-columns: calc(46 * var(--u)) minmax(0, 1fr);
+    column-gap: calc(10 * var(--u));
     pointer-events: auto;
+  }
+
+  .opponent::before {
+    width: calc(44 * var(--u));
+    height: calc(44 * var(--u));
+  }
+
+  .opponent .seat-line strong {
+    font-size: max(12px, calc(14.4 * var(--u)));
+  }
+
+  .opponent .seat-cards {
+    top: calc(53 * var(--u));
+  }
+
+  .opponent .card-backs {
+    height: calc(45 * var(--u));
+    margin-top: calc(7 * var(--u));
+  }
+
+  .opponent .card-backs i {
+    width: calc(27 * var(--u));
+    height: calc(40 * var(--u));
+    margin-left: calc(-11 * var(--u));
   }
 
   .opponent:first-child {
@@ -57,62 +111,106 @@
     transform: rotate(.5deg);
   }
 
-  .opponent:first-child > .captured-pile,
-  .opponent:last-child > .captured-pile {
-    bottom: -38px;
+  .captured-pile {
+    width: calc(46 * var(--u));
+    height: calc(62 * var(--u));
   }
 
+  .captured-pile-cards i {
+    width: calc(38 * var(--u));
+    height: calc(54 * var(--u));
+  }
+
+  .opponent:first-child > .captured-pile,
+  .opponent:last-child > .captured-pile {
+    bottom: calc(-38 * var(--u));
+  }
+
+  /* Low table: the trick clears the status strip above it instead of sitting in
+   * the middle of a field that is no longer there. */
   .center {
+    container-type: size;
+    grid-area: 1 / 1;
     z-index: 3;
-    min-height: 470px;
+    min-width: 0;
+    min-height: 0;
     margin-top: 0;
-    padding: 24px 0 28px;
+    padding: calc(40px - var(--air) * 16 / 220) 0 calc(4px + var(--air) * 24 / 220);
     align-content: center;
     gap: 8px;
   }
 
   .center::before {
-    width: min(650px, 51vw);
+    width: min(calc(650 * var(--u)), 51vw);
+    max-height: 96%;
     aspect-ratio: 1.58;
     top: 54%;
+  }
+
+  .auction-focus {
+    top: max(51%, calc(42px + 58 * var(--u)));
+    width: calc(116 * var(--u));
+    height: calc(116 * var(--u));
+  }
+
+  /* The strip already names the stake; a field too short for both keeps the strip. */
+  @container (max-height: 130px) {
+    .auction-focus {
+      display: none;
+    }
   }
 
   .status-strip {
     top: 4px;
   }
 
-  .trick {
-    width: min(580px, 48vw);
-    min-height: 238px;
+  .trick,
+  .trick:not(:has(> .muted)) {
+    width: min(calc(580 * var(--u)), 48vw, 100%);
+    min-height: calc(200 * var(--u) + var(--air) * 38 / 220);
   }
 
-  .trick:not(:has(> .muted)) {
-    width: min(580px, 48vw);
-    min-height: 238px;
+  /* Nothing lies on the table before the first lead; the talon needs the room. */
+  .app-shell:not([data-phase='trick']) .trick:has(> .muted) {
+    min-height: calc(40px + var(--air) * 198 / 220);
   }
 
   .trick .played {
-    width: 108px;
+    width: calc(108 * var(--u));
   }
 
   .trick .card {
-    width: 94px;
-    flex-basis: 94px;
+    width: calc(94 * var(--u));
+    flex-basis: calc(94 * var(--u));
   }
 
   .trick .played small {
     max-width: 104px;
   }
 
+  .app-shell .card .rank {
+    font-size: max(13px, calc(18.4 * var(--u)));
+  }
+
+  .app-shell .card .suit {
+    font-size: calc(32 * var(--u));
+  }
+
   .decision {
+    grid-area: 2 / 1;
     z-index: 5;
-    min-height: 78px;
-    margin-top: -16px;
+    min-height: calc(46px + var(--air) * 32 / 220);
+    margin-top: calc(var(--air) * -16 / 220);
     align-self: end;
   }
 
   .decision-card {
     width: min(560px, 92%);
+  }
+
+  /* More bids in a row, fewer rows, when height is what is missing. */
+  .decision-card:has(.bid-actions, .contract-actions) {
+    width: min(calc(740px - var(--air) * 180 / 220), 92%);
   }
 
   /* One lower player territory. It remains part of the live scene rather than a
@@ -122,10 +220,10 @@
   .hand-area {
     left: max(48px, calc(50% - 540px));
     right: max(48px, calc(50% - 540px));
-    bottom: 4px;
+    bottom: calc(9px - var(--air) * 5 / 220);
     width: auto;
-    min-height: 180px;
-    padding: 18px 18px 4px;
+    min-height: calc(150 * var(--u) + var(--air) * 30 / 220);
+    padding: calc(4px + var(--air) * 14 / 220) 18px 4px;
     transform: none;
     border-radius: 42% 42% 22px 22px / 18% 18% 22px 22px;
     background:
@@ -133,26 +231,57 @@
       linear-gradient(180deg, transparent 0%, #04170f87 30%, #03110be8 100%);
   }
 
+  /* On a low table the heading leaves its own row and stands beside the decision. */
   .hand-heading {
     width: min(980px, 96%);
+    margin-top: calc(-36px + var(--air) * 36 / 220);
     margin-bottom: 2px;
     padding-inline: 14px;
   }
 
   .tactile-hand {
-    --hand-card-width: 100px;
+    --hand-card-width: calc(100 * var(--u));
     width: min(1000px, 100%);
-    min-height: 146px;
+    min-height: calc(146 * var(--u));
     padding-top: 8px;
   }
 
   .tactile-hand:has(> .hand-slot:nth-child(10)) {
-    --hand-card-width: 86px;
+    --hand-card-width: calc(86 * var(--u));
     width: min(1000px, 100%);
   }
 
   .hand-area > .captured-pile {
     right: 18px;
-    top: 36px;
+    top: calc(36 * var(--u));
+  }
+
+  /* The hand is gone after the last trick and so is the reason to keep its
+   * territory free under the summary. */
+  .app-shell:has(.hand:empty):has(.decision-card) .table {
+    padding-bottom: clamp(calc(16 * var(--u)), 100svh - 766px, 188px);
+  }
+}
+
+/* Between the phone and this table the opponents stay on top, and only the summary
+ * asked for more than the window. */
+@media (min-width: 761px) and (max-width: 959px) and (min-height: 768px) {
+  .app-shell:has(.hand:empty):has(.decision-card) .table {
+    padding-bottom: min(clamp(132px, 15vw, 174px), 100svh - 690px);
+  }
+}
+
+/* A slot also holds the (desktop-idle) touch strip as a second row, which takes a
+ * fifth of the card's height. A low window gives that height back to the card. */
+@media (min-width: 761px) and (max-height: 839px) {
+  .tactile-hand > .hand-slot {
+    grid-template-rows: minmax(0, 1fr) calc(var(--air, 220px) * 29 / 220);
+  }
+}
+
+/* The brand line is the first thing a low table can do without. */
+@media (min-width: 761px) and (max-height: 767px) {
+  .topbar .eyebrow {
+    display: none;
   }
 }

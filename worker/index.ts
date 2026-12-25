@@ -79,9 +79,11 @@ async function createRoom(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { allow: 'POST' } });
 
   let mode: RoomMode;
+  let botBoldness: number | undefined;
   try {
-    const body = await request.json() as { mode?: RoomMode };
+    const body = await request.json() as { mode?: RoomMode; botBoldness?: number };
     mode = body.mode as RoomMode;
+    botBoldness = body.botBoldness;
   } catch {
     return json({ error: 'INVALID_JSON' }, 400);
   }
@@ -90,7 +92,7 @@ async function createRoom(request: Request, env: Env): Promise<Response> {
 
   for (let attempt = 0; attempt < ROOM_CREATE_ATTEMPTS; attempt += 1) {
     const room = generateRoomCode();
-    const result = await env.MATCH_ROOM.getByName(room).createRoom(mode);
+    const result = await env.MATCH_ROOM.getByName(room).createRoom(mode, botBoldness);
     if (result.ok) return json({ room, seat: result.seat, token: result.token, state: result.room }, 201);
     if (result.reason !== 'ROOM_ALREADY_EXISTS') return json({ room, ...result }, roomStatus(result.reason));
   }
