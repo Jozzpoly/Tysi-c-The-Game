@@ -8,6 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { rankOf, suitOf, type CardId } from '../core/index.js';
+import { motionReduced } from './motion.js';
 import { magneticCapture, magneticOffsetToRect } from './spatialMagnetism.js';
 import {
   computeHandInsertionPreview,
@@ -227,7 +228,7 @@ export function TactileHand({
     const previous = beforeRects.current;
     if (!previous || !handRef.current) return;
     beforeRects.current = null;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduced = motionReduced();
     if (reduced) return;
 
     for (const slot of handRef.current.querySelectorAll<HTMLElement>(':scope > .hand-slot')) {
@@ -277,7 +278,7 @@ export function TactileHand({
     // Remove the generic self-arrival before paint. This local throw already has
     // its own physical origin, so replaying a second fly-in would duplicate it.
     target.classList.remove('is-fresh-arrival');
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduced = motionReduced();
     if (reduced) {
       target.classList.add('is-local-handoff-complete');
       setReleaseGhost(null);
@@ -450,7 +451,7 @@ export function TactileHand({
   function animateReturnToHand(state: TactilePointerState) {
     const slot = handRef.current?.querySelector<HTMLElement>(`:scope > .hand-slot[data-card="${state.card}"]`);
     if (!slot) return;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduced = motionReduced();
     if (reduced) return;
 
     const rect = slot.getBoundingClientRect();

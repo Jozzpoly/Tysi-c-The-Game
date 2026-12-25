@@ -340,7 +340,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduced'] {
   .captured-pile,
   .trick.completed .played {
     animation: none !important;

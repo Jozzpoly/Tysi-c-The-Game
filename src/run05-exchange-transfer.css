@@ -231,7 +231,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduced'] {
   .exchange-transfer-card {
     animation: none !important;
   }

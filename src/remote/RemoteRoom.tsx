@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Command, GameEvent, Seat, SeatProjection } from '../core/index.js';
 import { describeFeedback } from '../presentation/feedback.js';
 import { LivingGameTable } from '../presentation/LivingGameTable.js';
-import { presentationFrameDuration } from '../presentation/trickPresentation.js';
+import { opponentThinkingMs, presentationFrameDuration } from '../presentation/trickPresentation.js';
 import {
   commandEnvelope,
   forgetSeatToken,
@@ -117,9 +117,15 @@ export function RemoteRoom({ room, onLeave }: RemoteRoomProps) {
     playbackActiveRef.current = true;
     setInputLocked(true);
     applyPlaybackFrame(frame);
-    playbackTimerRef.current = window.setTimeout(() => {
+    const next = () => {
       playbackTimerRef.current = null;
       pumpPlayback();
+    };
+    playbackTimerRef.current = window.setTimeout(() => {
+      // An opponent thinks before the next move. With nobody left to move, your turn starts at once.
+      const thinking = playbackQueueRef.current.length > 0 ? opponentThinkingMs() : 0;
+      if (thinking > 0) playbackTimerRef.current = window.setTimeout(next, thinking);
+      else next();
     }, presentationFrameDuration(frame.events));
   }
 

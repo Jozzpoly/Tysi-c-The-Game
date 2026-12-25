@@ -10,7 +10,8 @@ import {
 } from './MaterialExchangeTransfer.js';
 import { MaterialMarriage, type CapturedMarriageMaterial } from './MaterialMarriage.js';
 import { MaterialTalonTransfer } from './MaterialTalonTransfer.js';
-import { TRICK_COMPLETION_TIMELINE, planTrickPresentation } from './trickPresentation.js';
+import { motionReduced } from './motion.js';
+import { planTrickPresentation, stillTrickMs, talonRestMs, trickCompletionTimeline } from './trickPresentation.js';
 
 const ALL_SEATS: readonly Seat[] = [0, 1, 2];
 
@@ -23,7 +24,8 @@ export function LivingGameTable({ events = [], ...props }: GameTableProps) {
   const view = props.projection.observation;
   const plan = useMemo(() => planTrickPresentation(events), [events]);
   const completedTrick = plan.kind === 'trick-completion' ? plan.completedTrick : null;
-  const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const prefersReducedMotion = motionReduced();
+  const takenAtOnce = prefersReducedMotion && stillTrickMs() === 0;
   const [consequenceRevision, setConsequenceRevision] = useState<number | null>(null);
   const [consequenceReady, setConsequenceReady] = useState(false);
   const [anchors, setAnchors] = useState<(HTMLElement | null)[]>([null, null, null]);
@@ -103,7 +105,7 @@ export function LivingGameTable({ events = [], ...props }: GameTableProps) {
     && talonEvent
     && view.declarer !== null
     && view.phase === 'exchange'
-    && !prefersReducedMotion
+    && (!prefersReducedMotion || talonRestMs() > 0)
     && completedTalonTransferKey !== talonTransferKey,
   );
   const talonMaterialSettled = Boolean(
@@ -243,7 +245,7 @@ export function LivingGameTable({ events = [], ...props }: GameTableProps) {
 
   const displayedConsequenceReady = completedTrick === null
     ? true
-    : prefersReducedMotion
+    : takenAtOnce
       ? true
       : consequenceRevision === view.revision && consequenceReady;
 
@@ -255,15 +257,15 @@ export function LivingGameTable({ events = [], ...props }: GameTableProps) {
     }
 
     setConsequenceRevision(view.revision);
-    if (prefersReducedMotion) {
+    if (takenAtOnce) {
       setConsequenceReady(true);
       return;
     }
 
     setConsequenceReady(false);
-    const timer = window.setTimeout(() => setConsequenceReady(true), TRICK_COMPLETION_TIMELINE.consequenceMs);
+    const timer = window.setTimeout(() => setConsequenceReady(true), prefersReducedMotion ? stillTrickMs() : trickCompletionTimeline().consequenceMs);
     return () => window.clearTimeout(timer);
-  }, [completedTrick, prefersReducedMotion, view.revision]);
+  }, [completedTrick, prefersReducedMotion, takenAtOnce, view.revision]);
 
   useLayoutEffect(() => {
     const next = ALL_SEATS.map((seat) => document.querySelector<HTMLElement>(`[data-seat-anchor="${seat}"]`));

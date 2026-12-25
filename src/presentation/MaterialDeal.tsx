@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { rankOf, suitOf, type CardId, type Seat } from '../core/index.js';
-import { DEAL_PRESENTATION_MS } from './trickPresentation.js';
+import { DEAL_PRESENTATION_MS, dealPresentationMs } from './trickPresentation.js';
 
 const SUIT_SYMBOL = { spades: '♠', clubs: '♣', diamonds: '♦', hearts: '♥' } as const;
 const DEAL_CARD_FLIGHT_MS = 300;
@@ -31,6 +31,7 @@ interface DealFlight {
   to: MaterialRect;
   rotate: number;
   delayMs: number;
+  durationMs: number;
 }
 
 type FlightStyle = CSSProperties & {
@@ -104,13 +105,15 @@ export function MaterialDeal({ ownCards, dealer, humanSeat, onComplete }: Materi
     }
 
     const origin = sourceRect(center);
+    const pace = dealPresentationMs() / DEAL_PRESENTATION_MS;
+    const durationMs = DEAL_CARD_FLIGHT_MS * pace;
     const order: Seat[] = [nextSeat(dealer), nextSeat(nextSeat(dealer)), dealer];
     const nextFlights: DealFlight[] = [];
 
     for (let round = 0; round < 7; round += 1) {
       for (let orderIndex = 0; orderIndex < order.length; orderIndex += 1) {
         const seat = order[orderIndex];
-        const delayMs = round * DEAL_ROUND_STAGGER_MS + orderIndex * DEAL_SEAT_STAGGER_MS;
+        const delayMs = (round * DEAL_ROUND_STAGGER_MS + orderIndex * DEAL_SEAT_STAGGER_MS) * pace;
         const from = {
           left: origin.left + (orderIndex - 1) * 1.8,
           top: origin.top + (round % 3) * .7,
@@ -131,6 +134,7 @@ export function MaterialDeal({ ownCards, dealer, humanSeat, onComplete }: Materi
             to: rectOf(targetCard),
             rotate: (round - 3) * .7,
             delayMs,
+            durationMs,
           });
           continue;
         }
@@ -147,6 +151,7 @@ export function MaterialDeal({ ownCards, dealer, humanSeat, onComplete }: Materi
           to: rectOf(targetBack),
           rotate: (seat === order[0] ? -1 : 1) * (2 + round * .45),
           delayMs,
+          durationMs,
         });
       }
     }
@@ -161,7 +166,7 @@ export function MaterialDeal({ ownCards, dealer, humanSeat, onComplete }: Materi
     setSource(origin);
     setFlights(nextFlights);
 
-    const timer = window.setTimeout(onComplete, DEAL_PRESENTATION_MS);
+    const timer = window.setTimeout(onComplete, dealPresentationMs());
     return () => {
       window.clearTimeout(timer);
       for (const slot of humanSlots) slot?.classList.remove('is-deal-materializing');
@@ -199,7 +204,7 @@ export function MaterialDeal({ ownCards, dealer, humanSeat, onComplete }: Materi
           '--deal-flight-scale-y': scaleY,
           '--deal-flight-rotate': `${flight.rotate}deg`,
           '--deal-flight-delay': `${flight.delayMs}ms`,
-          '--deal-flight-duration': `${DEAL_CARD_FLIGHT_MS}ms`,
+          '--deal-flight-duration': `${flight.durationMs}ms`,
         } as FlightStyle;
 
         if (flight.faceVisible && flight.card) {

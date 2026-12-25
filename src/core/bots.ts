@@ -57,7 +57,7 @@ export function conservativeCommand(state: MatchState): Command {
   return commands[0];
 }
 
-function estimateContract(hand: readonly CardId[], rules: ThreePlayerRules): number {
+function estimateContract(hand: readonly CardId[], rules: ThreePlayerRules, boldness: number): number {
   const rawPoints = hand.reduce((sum, card) => sum + cardPoints(card), 0);
   const marriage = marriageValueInHand(hand, rules);
   const aces = hand.filter((card) => rankOf(card) === 'A').length;
@@ -72,6 +72,7 @@ function estimateContract(hand: readonly CardId[], rules: ThreePlayerRules): num
   // only ~44% success on voluntarily won contracts across a 40-match seeded survey.
   const estimate =
     60 +
+    boldness +
     Math.floor(rawPoints * 0.75) +
     Math.floor(marriage * 0.45) +
     aces * 5 +
@@ -100,6 +101,8 @@ export function heuristicCommand(
   observation: SeatObservation,
   commands: readonly Command[],
   rules: ThreePlayerRules,
+  /** Points promised above, or below, the estimate. A temper, not a rule: only legal bids are considered. */
+  boldness = 0,
 ): Command {
   if (commands.length === 0) throw new Error('product bot received no legal commands');
 
@@ -108,7 +111,7 @@ export function heuristicCommand(
     const bids = commands
       .filter((command): command is Extract<Command, { type: 'bid' }> => command.type === 'bid')
       .sort((a, b) => a.value - b.value);
-    const target = estimateContract(observation.ownHand, rules);
+    const target = estimateContract(observation.ownHand, rules, boldness);
     const acceptable = bids.filter((bid) => bid.value <= target);
     return acceptable.at(-1) ?? pass ?? bids[0];
   }
@@ -169,8 +172,8 @@ export function heuristicCommand(
   return commands[0];
 }
 
-export function productBotCommand(state: MatchState, seat: Seat): Command {
-  return heuristicCommand(observe(state, seat), legalCommands(state, seat), state.rules);
+export function productBotCommand(state: MatchState, seat: Seat, boldness = 0): Command {
+  return heuristicCommand(observe(state, seat), legalCommands(state, seat), state.rules, boldness);
 }
 
 export function playAutomatedHand(state: MatchState, maxCommands = 128): MatchState {

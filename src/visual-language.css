@@ -329,7 +329,7 @@ button.primary:hover:not(:disabled) {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduced'] {
   *, *::before, *::after {
     scroll-behavior: auto !important;
     animation-duration: .001ms !important;

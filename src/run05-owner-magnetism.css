@@ -10,7 +10,7 @@
   filter: brightness(1.025) !important;
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduced'] {
   .app-shell .tactile-card-float:not(.pending-handoff) {
     translate: 0 0 !important;
   }

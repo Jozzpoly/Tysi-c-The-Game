@@ -2,7 +2,7 @@ import { evictDurableObject } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import type { Command, SeatProjection } from '../src/core/index.js';
-import type { ClientCommandEnvelope, CreateRoomAccepted, JoinRoomAccepted } from '../worker/match-room.js';
+import { allowedBoldness, type ClientCommandEnvelope, type CreateRoomAccepted, type JoinRoomAccepted } from '../worker/match-room.js';
 
 type MatchStub = DurableObjectStub<import('../worker/index.js').MatchRoom>;
 
@@ -112,6 +112,50 @@ describe('MatchRoom Durable Object lifecycle and authority', () => {
     expect(result.acceptedRevision).toBe(initial.observation.revision + 1);
     expect(result.revision).toBeGreaterThan(result.acceptedRevision);
     expect(result.projection.observation.seat).toBe(0);
+  });
+
+  it('lets whoever plays alone set the temper of the bots', async () => {
+    const openingBids = async (botBoldness: number) => {
+      let bids = 0;
+      for (let index = 0; index < 12; index += 1) {
+        const stub = env.MATCH_ROOM.getByName(`temper-${botBoldness}-${index}`);
+        const created = await stub.createRoom('solo', botBoldness);
+        if (!created.ok) throw new Error(created.reason);
+        const { observation } = await projectionFor(stub, created.token);
+        if (observation.auction.currentBid > 100) bids += 1;
+      }
+      return bids;
+    };
+    // Seat 2 is a bot and speaks first: without limits a bold one always bids, a timid one never does.
+    expect(await openingBids(400)).toBe(12);
+    expect(await openingBids(-200)).toBe(0);
+  });
+
+  it('ignores that wish at a table with another human, and any wish that is not a number', () => {
+    expect([allowedBoldness('duo', 400), allowedBoldness('trio', -200)]).toEqual([0, 0]);
+    expect([undefined, null, '90', Number.NaN, Infinity, {}].map((wish) => allowedBoldness('solo', wish))).toEqual([0, 0, 0, 0, 0, 0]);
+    expect([-60, 0, 150, 9_999].map((wish) => allowedBoldness('solo', wish))).toEqual([-60, 0, 150, 400]);
+  });
+
+  it('takes that temper with every move, so it can change in the middle of a game', async () => {
+    const answersTo110 = async (botBoldness: number) => {
+      const bids: number[] = [];
+      for (let index = 0; index < 6; index += 1) {
+        const stub = env.MATCH_ROOM.getByName(`temper-later-${botBoldness}-${index}`);
+        const created = await stub.createRoom('solo', -200);
+        if (!created.ok) throw new Error(created.reason);
+        const opened = await projectionFor(stub, created.token);
+        const bid = bidCommand(opened);
+        expect(bid.value).toBe(110);
+        const result = await stub.submitCommand(created.token, { ...envelope('later:1', opened, bid), botBoldness });
+        if (!result.ok) throw new Error(result.reason);
+        bids.push(result.projection.observation.auction.currentBid);
+      }
+      return bids;
+    };
+    // The first bot has passed; 120 is open to every hand, so only the temper decides about the second one.
+    expect((await answersTo110(400)).every((value) => value >= 120)).toBe(true);
+    expect(await answersTo110(-200)).toEqual([110, 110, 110, 110, 110, 110]);
   });
 
   it('persists credential-bound state across Durable Object eviction', async () => {

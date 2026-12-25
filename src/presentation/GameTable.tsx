@@ -16,13 +16,15 @@ import {
   type SeatProjection,
 } from '../core/index.js';
 import { FullscreenToggle } from './FullscreenToggle.js';
+import { motionReduced } from './motion.js';
 import { RulesGuide } from './RulesGuide.js';
 import { ScoreSummary } from './ScoreSummary.js';
 import { chooseMagneticTarget } from './spatialMagnetism.js';
 import { TactileHand } from './TactileHand.js';
 import {
-  TRICK_COMPLETION_TIMELINE,
   planTrickPresentation,
+  stillTrickMs,
+  trickCompletionTimeline,
   type TrickCompletionStage,
 } from './trickPresentation.js';
 
@@ -83,9 +85,10 @@ export function GameTable({ projection, seatNames, events = [], message = '', on
   const exchangeTargetRects = useRef<ReadonlyArray<{ id: Seat; rect: DOMRect }> | null>(null);
   const exchangeHandTop = useRef(Infinity);
   const trickPresentation = useMemo(() => planTrickPresentation(events), [events]);
-  const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const prefersReducedMotion = motionReduced();
+  const firstStage: TrickCompletionStage = !prefersReducedMotion ? 'arrival' : stillTrickMs() > 0 ? 'resolve' : 'consequence';
   const displayedTrickStage: TrickCompletionStage = trickPresentation.kind === 'trick-completion' && trickStageRevision !== view.revision
-    ? prefersReducedMotion ? 'consequence' : 'arrival'
+    ? firstStage
     : trickCompletionStage;
   const presentationBlocksInput = trickPresentation.kind === 'trick-completion' && displayedTrickStage !== 'settled';
   const humanCommands = presentationBlocksInput ? [] : projection.legalCommands;
@@ -106,15 +109,18 @@ export function GameTable({ projection, seatNames, events = [], message = '', on
     }
 
     const timers: number[] = [];
+    const timeline = trickCompletionTimeline();
     setTrickStageRevision(view.revision);
-    setTrickCompletionStage(prefersReducedMotion ? 'consequence' : 'arrival');
+    setTrickCompletionStage(firstStage);
 
     if (!prefersReducedMotion) {
-      timers.push(window.setTimeout(() => setTrickCompletionStage('resolve'), TRICK_COMPLETION_TIMELINE.resolveMs));
-      timers.push(window.setTimeout(() => setTrickCompletionStage('collect'), TRICK_COMPLETION_TIMELINE.collectMs));
-      timers.push(window.setTimeout(() => setTrickCompletionStage('consequence'), TRICK_COMPLETION_TIMELINE.consequenceMs));
+      timers.push(window.setTimeout(() => setTrickCompletionStage('resolve'), timeline.resolveMs));
+      timers.push(window.setTimeout(() => setTrickCompletionStage('collect'), timeline.collectMs));
+      timers.push(window.setTimeout(() => setTrickCompletionStage('consequence'), timeline.consequenceMs));
+    } else if (stillTrickMs() > 0) {
+      timers.push(window.setTimeout(() => setTrickCompletionStage('consequence'), stillTrickMs()));
     }
-    timers.push(window.setTimeout(() => setTrickCompletionStage('settled'), TRICK_COMPLETION_TIMELINE.settleMs));
+    timers.push(window.setTimeout(() => setTrickCompletionStage('settled'), timeline.settleMs));
 
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [prefersReducedMotion, trickPresentation.kind, view.revision]);

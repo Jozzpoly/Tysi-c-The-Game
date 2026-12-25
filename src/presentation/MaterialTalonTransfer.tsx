@@ -1,9 +1,10 @@
 import { useLayoutEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { rankOf, suitOf, type CardId, type Seat } from '../core/index.js';
+import { motionReduced } from './motion.js';
+import { TALON_TRANSFER_TOTAL_MS, talonRestMs } from './trickPresentation.js';
 
 const SUIT_SYMBOL = { spades: '♠', clubs: '♣', diamonds: '♦', hearts: '♥' } as const;
-export const TALON_TRANSFER_TOTAL_MS = 430;
 const TALON_CARD_FLIGHT_MS = 360;
 const TALON_CARD_STAGGER_MS = 25;
 
@@ -89,6 +90,7 @@ export function MaterialTalonTransfer({ cards, declarer, humanSeat, onComplete }
       return () => window.clearTimeout(timer);
     }
 
+    const restMs = talonRestMs();
     const nextFlights = cards.map((card, index) => {
       const from = rectOf(sources[index]);
       let to: FlightRect;
@@ -103,7 +105,7 @@ export function MaterialTalonTransfer({ cards, declarer, humanSeat, onComplete }
         from,
         to,
         rotate: (index - 1) * 5,
-        delayMs: index * TALON_CARD_STAGGER_MS,
+        delayMs: restMs + index * TALON_CARD_STAGGER_MS,
       };
     });
 
@@ -111,7 +113,7 @@ export function MaterialTalonTransfer({ cards, declarer, humanSeat, onComplete }
     for (const slot of targetSlots) slot?.classList.add('is-talon-materializing');
     setFlights(nextFlights);
 
-    const timer = window.setTimeout(onComplete, TALON_TRANSFER_TOTAL_MS);
+    const timer = window.setTimeout(onComplete, restMs + (motionReduced() ? 0 : TALON_TRANSFER_TOTAL_MS));
     return () => {
       window.clearTimeout(timer);
       talon.classList.remove('is-talon-materializing');
