@@ -10,6 +10,7 @@
 
 .hand-slot.is-deal-materializing > .card {
   visibility: hidden !important;
+  transition: none;
 }
 
 .is-deal-receiving .card-backs i {

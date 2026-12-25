@@ -492,11 +492,12 @@ try {
     bomb: await runBombViewport('mobile', 390, 844, true),
     seat2: await runNonzeroSeatViewport('mobile', 390, 844, true),
   };
-  // The game inside a Jaskinia window: 1080x620 by default, lower with the talk strip open, a narrow half, a phone.
+  // The game inside a Jaskinia window: 1080x620 by default, 1080x361 with the talk strip open, a narrow half, a phone.
   const jaskinia = {
     defender: await runDefenderViewport('jaskinia', 1150, 560, false),
     declarer: await runDeclarerViewport('jaskinia', 1150, 560, false),
     bomb: await runBombViewport('jaskinia', 1080, 620, false),
+    strip: await runDeclarerViewport('jaskinia-strip', 1080, 361, false),
     narrow: await runDeclarerViewport('jaskinia-narrow', 700, 620, false),
     phone: await runDeclarerViewport('jaskinia-phone', 390, 652, true),
   };

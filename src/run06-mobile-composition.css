@@ -257,6 +257,13 @@
     bottom: max(32px, env(safe-area-inset-bottom));
   }
 
+  /* Ten cards become eight: the hand comes down together with its fan, which takes
+   * .15s, or the cards would dip under the window first. Only this way round: a card
+   * from the talon measures its place in the ten-card hand at once. */
+  .app-shell[data-phase='contract'] .hand-area {
+    transition: bottom .15s cubic-bezier(.2, .8, .24, 1);
+  }
+
   /* This information remains available, but it no longer gets its own expensive
    * row above the most important object on the phone. */
   .hand-heading {
